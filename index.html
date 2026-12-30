@@ -1,0 +1,633 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#2563eb">
+  <title>AZ_joeUn_zeRojIN · PDF→엑셀 & 간병인 청구</title>
+  <style>
+    :root {
+      --bg:#0b0f19; --card:#131b2e; --card2:#19233b; --fg:#eef3ff; --mute:#9aa8c7;
+      --line:#283554; --accent:#5b6cff; --accent2:#3d8bfd; --ok:#2dd4bf; --warn:#fb923c;
+    }
+    * { box-sizing:border-box }
+    body {
+      margin:0; background:var(--bg); color:var(--fg);
+      font:14px/1.55 system-ui,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+    }
+    .topbar {
+      background:linear-gradient(135deg,#2563eb 0%,#4f46e5 55%,#7c3aed 100%);
+      padding:14px 16px; position:sticky; top:0; z-index:10;
+      box-shadow:0 6px 20px rgba(0,0,0,.35);
+    }
+    .topbar-in {
+      max-width:860px; margin:0 auto; display:flex; align-items:center;
+      justify-content:space-between; gap:10px; flex-wrap:wrap;
+    }
+    .brand { display:flex; align-items:center; gap:10px; font-weight:800; font-size:17px }
+    .badge {
+      font-size:11px; padding:3px 8px; border-radius:999px;
+      background:rgba(255,255,255,.18); font-weight:600;
+    }
+    .pill-row { display:flex; gap:6px; flex-wrap:wrap }
+    .voice-button {
+      background:rgba(15,23,42,.45); border:1px solid rgba(255,255,255,.28);
+      color:#fff; border-radius:999px; padding:5px 11px; font-size:12px;
+      font-weight:700; cursor:pointer;
+    }
+    .voice-button.listening {
+      background:#fff; color:#4338ca; border-color:#fff;
+      box-shadow:0 0 0 3px rgba(255,255,255,.16);
+    }
+    .pill {
+      background:rgba(15,23,42,.35); border:1px solid rgba(255,255,255,.22);
+      color:#fff; border-radius:999px; padding:5px 11px; font-size:12px; font-weight:600;
+    }
+    main {
+      max-width:860px; margin:0 auto; padding:16px 14px 48px;
+      display:flex; flex-direction:column; gap:14px;
+    }
+    nav { display:flex; gap:8px; flex-wrap:wrap }
+    nav button {
+      background:var(--card); color:var(--fg); border:1px solid var(--line);
+      border-radius:10px; padding:9px 14px; font:700 13px inherit; cursor:pointer;
+    }
+    nav button[aria-pressed=true] {
+      background:linear-gradient(135deg,var(--accent),var(--accent2));
+      border-color:transparent;
+    }
+    .card {
+      background:var(--card); border:1px solid var(--line); border-radius:14px;
+      padding:14px; display:flex; flex-direction:column; gap:12px;
+    }
+    .card-head {
+      display:flex; align-items:center; justify-content:space-between;
+      gap:8px; flex-wrap:wrap;
+    }
+    .card-title { font-size:15px; font-weight:700; display:flex; align-items:center; gap:6px }
+    h2 { margin:0; font-size:15px; font-weight:700 }
+    p { margin:0 }
+    .mute { color:var(--mute); font-size:12.5px }
+    .controls,.row { display:flex; gap:8px; flex-wrap:wrap; align-items:center }
+    .grid2 { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:10px }
+    label.f { display:flex; flex-direction:column; gap:4px; font-size:12.5px; color:var(--mute) }
+    input[type=text],input[type=date],input[type=number],textarea {
+      width:100%; background:var(--card2); color:var(--fg); border:1px solid var(--line);
+      border-radius:10px; padding:8px 11px; font:13px/1.5 inherit;
+    }
+    textarea { min-height:135px; resize:vertical }
+    textarea.raw-in { min-height:105px }
+    button {
+      background:linear-gradient(135deg,var(--accent),var(--accent2)); color:#fff;
+      border:0; border-radius:10px; padding:9px 14px; font:700 13px inherit; cursor:pointer;
+    }
+    button:disabled { opacity:.45; cursor:not-allowed }
+    button.ghost { background:var(--card2); color:var(--fg); border:1px solid var(--line) }
+    #drop {
+      display:block; text-align:center; background:var(--card2); border:1.5px dashed #5b6cff;
+      border-radius:14px; padding:26px 16px; cursor:pointer; transition:.15s;
+    }
+    #drop b { display:block; font-size:16px; color:#c7d2fe; margin-bottom:2px }
+    #drop.over { background:#1d2b4d; border-color:#93c5fd }
+    #file { position:absolute; opacity:0; width:1px; height:1px }
+    .chips { display:flex; gap:6px; flex-wrap:wrap }
+    .chip {
+      background:var(--card2); color:var(--fg); border:1px solid var(--line);
+      border-radius:999px; padding:5px 11px; font-size:12px; font-weight:600; cursor:pointer;
+    }
+    .chip[aria-pressed=true] {
+      background:linear-gradient(135deg,var(--accent),var(--accent2));
+      border-color:transparent;
+    }
+    .status-bar {
+      display:flex; align-items:center; justify-content:space-between; gap:10px;
+      flex-wrap:wrap; background:var(--card2); border:1px solid var(--line);
+      border-radius:10px; padding:10px 12px;
+    }
+    .ok { color:var(--ok); font-weight:700 }
+    .bad { color:var(--warn); font-weight:700 }
+    .preview-tabs { display:flex; gap:6px; flex-wrap:wrap; align-items:center; justify-content:space-between }
+    .pdf-stage {
+      overflow:auto; max-height:60vh; background:#0a0e17; border:1px solid var(--line);
+      border-radius:12px; padding:12px; display:flex; justify-content:center; align-items:flex-start;
+    }
+    #pdfCanvas { max-width:100%; height:auto; border-radius:6px; box-shadow:0 8px 24px rgba(0,0,0,.45) }
+    .wrap { overflow:auto; max-height:54vh; border:1px solid var(--line); border-radius:12px; background:var(--card2) }
+    table { border-collapse:collapse; width:100%; font-size:12.5px; font-variant-numeric:tabular-nums }
+    th,td { border-bottom:1px solid var(--line); padding:7px 9px; text-align:left; white-space:nowrap }
+    th { position:sticky; top:0; background:#1a2540; color:#c7d2fe; font-weight:700 }
+    tr:hover td { background:rgba(91,108,255,.08) }
+    .num { text-align:right }
+    section { display:flex; flex-direction:column; gap:12px }
+    [hidden] { display:none!important }
+    @media (max-width:600px) {
+      .topbar { padding:12px }
+      .pill-row { width:100%; order:2 }
+      main { padding:12px 10px 36px }
+      .grid2 { grid-template-columns:1fr }
+      .controls { width:100%; justify-content:flex-start }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-in">
+      <div class="brand"><span>AZ_joeUn_zeRojIN</span><span class="badge">업무함</span></div>
+      <div class="pill-row">
+        <span class="pill">로컬 처리</span>
+        <span class="pill">PDF 미리보기</span>
+        <span class="pill">KB 제안서 검산</span>
+        <button type="button" class="voice-button" id="voiceToggle" aria-pressed="false" title="제로진 음성 호출 활성화">🎙️ 제로진 호출 대기</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <nav aria-label="업무 선택">
+      <button type="button" data-t="pdf" aria-pressed="true">📄 PDF→엑셀</button>
+      <button type="button" data-t="care" aria-pressed="false">🏥 간병인 청구</button>
+    </nav>
+
+    <section id="pdf">
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">제안서·표 PDF 변환</div>
+          <div class="controls">
+            <label class="mute">쪽 범위 <input type="text" id="range" placeholder="예: 2-5" style="width:105px;display:inline-block"></label>
+            <button type="button" class="ghost" id="recalc" disabled>합계 재계산</button>
+            <button type="button" id="save" hidden>엑셀(.xlsx) 저장</button>
+          </div>
+        </div>
+
+        <input type="file" id="file" accept="application/pdf,.pdf">
+        <label for="file" id="drop">
+          <b>PDF 파일 선택 또는 끌어다 놓기</b>
+          <span class="mute">첨부 즉시 원본 미리보기가 열리고, KB 제안서는 담보 표·합계 검산까지 함께 진행합니다.</span>
+        </label>
+
+        <div class="status-bar">
+          <span id="status" class="mute">대기 중 · 스캔 이미지 PDF도 원본 미리보기는 가능하지만 표 추출은 제한됩니다.</span>
+          <span id="check" hidden></span>
+        </div>
+
+        <div id="previewBox" hidden>
+          <div class="preview-tabs" style="margin-bottom:10px">
+            <div class="row">
+              <button type="button" class="chip" id="viewPdf" aria-pressed="true">PDF 원본 미리보기</button>
+              <button type="button" class="chip" id="viewTable" aria-pressed="false">표/담보 미리보기</button>
+            </div>
+            <div class="row" id="pdfNav">
+              <button type="button" class="ghost" id="prevPage" style="padding:5px 10px">이전</button>
+              <span class="mute" id="pageInfo">0 / 0쪽</span>
+              <button type="button" class="ghost" id="nextPage" style="padding:5px 10px">다음</button>
+              <button type="button" class="ghost" id="zoomOut" style="padding:5px 9px">-</button>
+              <span class="mute" id="zoomInfo">100%</span>
+              <button type="button" class="ghost" id="zoomIn" style="padding:5px 9px">+</button>
+            </div>
+          </div>
+          <div class="pdf-stage" id="pdfStage"><canvas id="pdfCanvas"></canvas></div>
+          <div class="wrap" id="preview" hidden></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="care" hidden>
+      <div class="card">
+        <div class="card-head">
+          <h2>텍스트로 한 번에 정리</h2>
+          <span class="mute">카톡·메모·음성 받아쓰기 붙여넣기</span>
+        </div>
+        <textarea id="careRaw" class="raw-in" placeholder="예) 환자 노영란 900101, 보호자 김철수 850312-1, 010-1234-5678, 경남 사천 OO병원, 2026.12.01~2026.12.10, 일 12만, KB손보 현대해상"></textarea>
+        <div class="row">
+          <button type="button" id="parseCareBtn">텍스트 자동 정리</button>
+          <button type="button" class="ghost" id="fillSampleCare">예시 넣기</button>
+          <button type="button" class="ghost" id="clearCareRaw">텍스트 지우기</button>
+          <span id="parseInfo" class="mute"></span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>빠른 고객 프리셋 (청구 확인 대상)</h2>
+          <span class="mute">입력값은 저장되지 않고 탭을 닫으면 사라집니다.</span>
+        </div>
+        <div class="chips" id="presets"></div>
+        <div class="grid2">
+          <label class="f">환자 이름<input type="text" id="c_pname"></label>
+          <label class="f">환자 생년월일<input type="text" id="c_pbirth" placeholder="예: 900101"></label>
+          <label class="f">보호자 이름<input type="text" id="c_gname"></label>
+          <label class="f">보호자 주민번호(뒤 1자리까지)<input type="text" id="c_grrn" maxlength="8" placeholder="000000-0" autocomplete="off"></label>
+          <label class="f">보호자 전화번호<input type="text" id="c_gtel" placeholder="010-0000-0000"></label>
+          <label class="f">병원명(지역+병원)<input type="text" id="c_hosp" placeholder="예: 경남 사천 OO병원"></label>
+          <label class="f">입원 시작일<input type="date" id="c_start"></label>
+          <label class="f">퇴원/기준일<input type="date" id="c_end"></label>
+          <label class="f">일간병금액(만원)<input type="number" id="c_daily" value="10" min="0" step="1"></label>
+        </div>
+        <div class="status-bar">
+          <span id="c_calc" class="mute">예상 입원일수·간병비: -</span>
+          <span id="cmsg" class="mute" role="status"></span>
+        </div>
+        <label class="f">청구 대상 보험사(복수 선택 가능)</label>
+        <div class="chips" id="insurers"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>보호자 안내 문구</h2>
+          <label class="mute"><input type="checkbox" id="maskRrn" checked> 주민번호 마스킹 복사</label>
+        </div>
+        <textarea id="toGuard"></textarea>
+        <div class="row">
+          <button type="button" data-copy="toGuard">보호자 문구 복사</button>
+          <button type="button" class="ghost" id="resetCare">입력 초기화</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>접수 담당자 문구</h2>
+        <textarea id="toStaff"></textarea>
+        <div class="row"><button type="button" data-copy="toStaff">담당자 문구 복사</button></div>
+      </div>
+    </section>
+  </main>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script>
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+    const $ = id => document.getElementById(id);
+
+    document.querySelectorAll('nav button').forEach(b => {
+      b.onclick = () => document.querySelectorAll('nav button').forEach(x => {
+        const on = x === b;
+        x.setAttribute('aria-pressed', on);
+        $(x.dataset.t).hidden = !on;
+      });
+    });
+
+    const voiceToggle = $('voiceToggle');
+    let voiceRecognition = null;
+    let voiceRestartTimer = null;
+    let voiceEnabled = false;
+
+    function setVoiceState(listening, message) {
+      voiceToggle.setAttribute('aria-pressed', listening ? 'true' : 'false');
+      voiceToggle.classList.toggle('listening', listening);
+      voiceToggle.textContent = listening ? '🎙️ 제로진 듣는 중' : '🎙️ 제로진 호출 대기';
+      if (message) voiceToggle.title = message;
+    }
+
+    function activateByWakeWord(transcript) {
+      if (!/제로진/.test(transcript)) return;
+      document.body.animate(
+        [{ filter:'brightness(1)' }, { filter:'brightness(1.25)' }, { filter:'brightness(1)' }],
+        { duration:450 }
+      );
+      window.scrollTo({ top:0, behavior:'smooth' });
+      setVoiceState(true, '제로진 호출을 확인했습니다');
+      clearTimeout(voiceRestartTimer);
+      voiceRestartTimer = setTimeout(() => setVoiceState(true, '제로진 호출 대기 중'), 1800);
+    }
+
+    function startWakeWordListening() {
+      if (!voiceRecognition) return;
+      try { voiceRecognition.start(); } catch (_) {}
+    }
+
+    if ('SpeechRecognition' in window || 'webkitSpeechRecognition' in window) {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      voiceRecognition = new SpeechRecognition();
+      voiceRecognition.lang = 'ko-KR';
+      voiceRecognition.continuous = true;
+      voiceRecognition.interimResults = true;
+
+      voiceRecognition.onresult = event => {
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          activateByWakeWord(event.results[i][0].transcript.trim());
+        }
+      };
+      voiceRecognition.onerror = event => {
+        if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+          voiceEnabled = false;
+          setVoiceState(false, '마이크 권한이 필요합니다');
+        } else if (voiceEnabled) {
+          clearTimeout(voiceRestartTimer);
+          voiceRestartTimer = setTimeout(startWakeWordListening, 700);
+        }
+      };
+      voiceRecognition.onend = () => {
+        if (voiceEnabled) {
+          clearTimeout(voiceRestartTimer);
+          voiceRestartTimer = setTimeout(startWakeWordListening, 300);
+        }
+      };
+
+      voiceToggle.onclick = () => {
+        voiceEnabled = !voiceEnabled;
+        if (voiceEnabled) {
+          setVoiceState(true, '마이크 권한을 허용해 주세요');
+          startWakeWordListening();
+        } else {
+          clearTimeout(voiceRestartTimer);
+          setVoiceState(false, '음성 호출이 꺼졌습니다');
+          try { voiceRecognition.stop(); } catch (_) {}
+        }
+      };
+    } else {
+      voiceToggle.disabled = true;
+      voiceToggle.title = '이 브라우저는 음성 인식을 지원하지 않습니다';
+      voiceToggle.textContent = '🎙️ 음성 인식 미지원';
+    }
+
+    let lastFilename = 'result.xlsx', proposalTotal = null, coverageRows = [], grids = [];
+    let pdfDoc = null, currentPage = 1, scale = 1.15;
+
+    function setPreviewMode(mode) {
+      const isPdf = mode === 'pdf';
+      $('viewPdf').setAttribute('aria-pressed', isPdf);
+      $('viewTable').setAttribute('aria-pressed', !isPdf);
+      $('pdfStage').hidden = !isPdf;
+      $('pdfNav').hidden = !isPdf;
+      $('preview').hidden = isPdf;
+    }
+
+    async function renderPdfPage(num) {
+      if (!pdfDoc) return;
+      currentPage = Math.max(1, Math.min(num, pdfDoc.numPages));
+      const page = await pdfDoc.getPage(currentPage);
+      const viewport = page.getViewport({ scale });
+      const canvas = $('pdfCanvas'), ctx = canvas.getContext('2d');
+      canvas.width = viewport.width;
+      canvas.height = viewport.height;
+      await page.render({ canvasContext: ctx, viewport }).promise;
+      $('pageInfo').textContent = `${currentPage} / ${pdfDoc.numPages}쪽`;
+      $('zoomInfo').textContent = `${Math.round(scale * 100)}%`;
+      $('prevPage').disabled = currentPage <= 1;
+      $('nextPage').disabled = currentPage >= pdfDoc.numPages;
+    }
+
+    $('prevPage').onclick = () => renderPdfPage(currentPage - 1);
+    $('nextPage').onclick = () => renderPdfPage(currentPage + 1);
+    $('zoomIn').onclick = () => { scale = Math.min(2.2, +(scale + 0.2).toFixed(2)); renderPdfPage(currentPage); };
+    $('zoomOut').onclick = () => { scale = Math.max(0.6, +(scale - 0.2).toFixed(2)); renderPdfPage(currentPage); };
+    $('viewPdf').onclick = () => setPreviewMode('pdf');
+    $('viewTable').onclick = () => setPreviewMode('table');
+
+    function parseCoverage(items) {
+      const h = items.find(i => i.s.trim() === '가입금액');
+      if (!h || !items.some(i => i.s.includes('보험료비중'))) return [];
+      const a = h.x;
+      const rows = items.filter(i => i.x > a + 125 && i.x < a + 155 && /^\d+\.\d$/.test(i.s.trim())).sort((p,q) => q.y-p.y);
+      return rows.map(r => {
+        const near = (lo,hi,dy) => items.filter(i => i.x >= lo && i.x < hi && Math.abs(i.y-r.y) <= dy && i.s.trim())
+          .sort((p,q) => Math.abs(p.y-r.y)>2 ? q.y-p.y : p.x-q.x);
+        const left = near(0,a-3,9);
+        let no='', name='';
+        for (const i of left) {
+          let s=i.s.trim();
+          const m=!no && i.x<62 && s.match(/^(\d+)(\s+|$)/);
+          if (m) { no=m[1]; s=s.slice(m[0].length); }
+          name+=(name&&/^\s/.test(i.s)?' ':'')+s;
+        }
+        return {
+          no:no?Number(no):'', name,
+          amount:near(a-3,a+50,9).map(i=>i.s.trim()).join(''),
+          premium:Number(near(a+55,a+115,3).map(i=>i.s).join('').replace(/[,\s]/g,''))||0,
+          term:near(a+155,9999,13).map(i=>i.s.trim()).join(' ')
+        };
+      });
+    }
+
+    function toWon(t) {
+      const s=String(t||'').replace(/[,\s]|가입/g,'').replace(/원$/,'');
+      if (/^\d+$/.test(s)) return Number(s);
+      return s;
+    }
+
+    function toGrid(items) {
+      const lines=[];
+      for (const i of items.filter(i=>i.s.trim()).sort((p,q)=>q.y-p.y||p.x-q.x)) {
+        let l=lines.find(l=>Math.abs(l.y-i.y)<=3);
+        if (!l) lines.push(l={y:i.y,it:[]});
+        l.it.push(i);
+      }
+      const cells=lines.map(l=>{
+        const out=[];
+        for (const i of l.it.sort((p,q)=>p.x-q.x)) {
+          const c=out[out.length-1];
+          if (c&&i.x-c.end<8) { c.s+=(i.x-c.end>1.5?' ':'')+i.s; c.end=i.x+i.w; }
+          else out.push({s:i.s,x:i.x,end:i.x+i.w});
+        }
+        return out;
+      });
+      const cols=[];
+      for (const x of cells.flat().map(c=>c.x).sort((p,q)=>p-q)) {
+        if (!cols.length||x-cols[cols.length-1]>25) cols.push(x);
+      }
+      return cells.map(r=>{
+        const row=Array(cols.length).fill('');
+        for (const c of r) {
+          let k=0; while(k+1<cols.length&&cols[k+1]<=c.x+1) k++;
+          row[k]+=(row[k]?' ':'')+c.s.trim();
+        }
+        return row;
+      });
+    }
+
+    function pagesOf(text,max) {
+      if (!text.trim()) return Array.from({length:max},(_,i)=>i+1);
+      const set=new Set();
+      for (const p of text.split(',')) {
+        const m=p.trim().match(/^(\d+)(?:\s*[-~]\s*(\d+))?$/);
+        if (!m) return null;
+        for (let n=+m[1];n<=Math.min(+(m[2]||m[1]),max);n++) if(n>0) set.add(n);
+      }
+      return [...set].sort((a,b)=>a-b);
+    }
+
+    function refreshCheck() {
+      if (!coverageRows.length) { $('check').hidden=true; return; }
+      const sum=coverageRows.reduce((s,r)=>s+(Number(r.premium)||0),0);
+      $('check').hidden=false;
+      if (proposalTotal===null) {
+        $('check').className='mute'; $('check').textContent=`담보 ${coverageRows.length}개 · 합계 ${sum.toLocaleString()}원`;
+      } else if (proposalTotal===sum) {
+        $('check').className='ok'; $('check').textContent=`일치 · 합계 ${sum.toLocaleString()}원`;
+      } else {
+        const diff=sum-proposalTotal;
+        $('check').className='bad'; $('check').textContent=`차액 ${diff>0?'+':''}${diff.toLocaleString()}원 (${sum.toLocaleString()} / ${proposalTotal.toLocaleString()})`;
+      }
+    }
+
+    function renderCoveragePreview() {
+      const t=document.createElement('table');
+      t.innerHTML='<thead><tr><th>번호</th><th>보장명</th><th>가입금액</th><th class="num">보험료</th><th>기간</th><th>제외</th></tr></thead>';
+      const tb=document.createElement('tbody');
+      coverageRows.forEach((r,idx)=>{
+        const tr=document.createElement('tr');
+        tr.innerHTML=`<td>${r.no}</td><td>${r.name}</td><td>${r.amount}</td><td class="num">${Number(r.premium).toLocaleString()}</td><td>${r.term}</td>`;
+        const td=document.createElement('td'), btn=document.createElement('button');
+        btn.className='ghost'; btn.textContent='삭제'; btn.style.padding='3px 8px'; btn.style.fontSize='11.5px';
+        btn.onclick=()=>{coverageRows.splice(idx,1);renderCoveragePreview();refreshCheck();};
+        td.appendChild(btn);tr.appendChild(td);tb.appendChild(tr);
+      });
+      t.appendChild(tb); $('preview').replaceChildren(t); $('recalc').disabled=!coverageRows.length;
+    }
+
+    function renderGridPreview(g) {
+      const t=document.createElement('table');
+      g.slice(0,120).forEach((r,i)=>{
+        const tr=t.insertRow();
+        r.forEach(v=>{const c=document.createElement(i?'td':'th');c.textContent=v;tr.appendChild(c);});
+      });
+      $('preview').replaceChildren(t); $('recalc').disabled=true;
+    }
+
+    async function convertPdf(f) {
+      if (!window.pdfjsLib||!window.XLSX) { $('status').textContent='라이브러리를 불러오지 못했습니다.'; return; }
+      $('status').textContent='미리보기 및 텍스트 읽는 중…';
+      $('save').hidden=$('check').hidden=$('previewBox').hidden=true;
+      coverageRows=[];grids=[];proposalTotal=null;
+      try {
+        pdfDoc=await pdfjsLib.getDocument({data:await f.arrayBuffer(),isEvalSupported:false}).promise;
+        const pages=pagesOf($('range').value,pdfDoc.numPages);
+        if (!pages||!pages.length) { $('status').textContent=`쪽 범위를 확인해 주세요 (총 ${pdfDoc.numPages}쪽).`;return; }
+        $('previewBox').hidden=false; setPreviewMode('pdf'); await renderPdfPage(pages[0]||1);
+
+        for (const n of pages) {
+          const c=await (await pdfDoc.getPage(n)).getTextContent();
+          const items=c.items.map(i=>({s:i.str,x:i.transform[4],y:i.transform[5],w:i.width}));
+          const m=items.map(i=>i.s).join(' ').match(/할인후초회보험료\s*([\d,]+)\s*원/);
+          if (m) proposalTotal=Number(m[1].replace(/,/g,''));
+          coverageRows.push(...parseCoverage(items));
+          const g=toGrid(items); if(g.length) grids.push([n,g]);
+        }
+        lastFilename=f.name.replace(/\.pdf$/i,'')+'.xlsx';
+        if (!grids.length) {
+          $('status').textContent='스캔 이미지 PDF로 보입니다. 원본 미리보기를 확인해 주세요.';return;
+        }
+        if (coverageRows.length) {
+          renderCoveragePreview(); refreshCheck();
+          $('status').textContent=`담보 ${coverageRows.length}개 추출 완료 · 원본/표 탭 전환 가능`;
+        } else {
+          renderGridPreview(grids[0][1]);
+          $('status').textContent=`원문 ${grids.length}쪽 추출 완료 · 원본/표 탭 전환 가능`;
+        }
+        $('save').hidden=false;
+      } catch(e) {
+        $('status').textContent=e&&e.name==='PasswordException'?'암호 해제 후 다시 넣어 주세요.':'PDF를 읽지 못했습니다.';
+      }
+    }
+
+    $('recalc').onclick=()=>{renderCoveragePreview();refreshCheck();};
+    $('file').onchange=e=>{const f=e.target.files[0];if(f)convertPdf(f);e.target.value='';};
+    ['dragover','dragleave','drop'].forEach(ev=>$('drop').addEventListener(ev,e=>{
+      e.preventDefault(); $('drop').classList.toggle('over',ev==='dragover');
+      if(ev==='drop'&&e.dataTransfer.files[0])convertPdf(e.dataTransfer.files[0]);
+    }));
+
+    $('save').onclick=()=>{
+      const wb=XLSX.utils.book_new();
+      if(coverageRows.length){
+        const rows=[['번호','보장명','가입금액(원)','보험료(원)','납입|보험기간'],...coverageRows.map(r=>[r.no,r.name,toWon(r.amount),Number(r.premium)||0,r.term])];
+        const ws=XLSX.utils.aoa_to_sheet(rows),last=rows.length;
+        const sum=coverageRows.reduce((s,r)=>s+(Number(r.premium)||0),0);
+        XLSX.utils.sheet_add_aoa(ws,[['','보험료 합계']],{origin:-1});
+        ws['D'+(last+1)]={t:'n',f:`SUM(D2:D${last})`,v:sum,z:'#,##0'};
+        XLSX.utils.book_append_sheet(wb,ws,'가입담보');
+      }
+      grids.forEach(([n,g])=>XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(g),`${n}쪽`));
+      const blob=new Blob([XLSX.write(wb,{type:'array',bookType:'xlsx'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+      const url=URL.createObjectURL(blob),a=Object.assign(document.createElement('a'),{href:url,download:lastFilename});
+      document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+    };
+
+    const PRESETS=['강서주','강유진','노영란','이숙경','정상기'];
+    const INSURERS=['현대해상','삼성화재','DB손보','KB손보','메리츠화재','한화손보','롯데손보','흥국화재'];
+    const selectedIns=new Set(['KB손보']),insurerButtons=new Map();
+
+    function syncInsurerChips(){insurerButtons.forEach((btn,ins)=>btn.setAttribute('aria-pressed',selectedIns.has(ins)));}
+    PRESETS.forEach(name=>{
+      const b=document.createElement('button');b.type='button';b.className='chip';b.textContent=name;
+      b.onclick=()=>{$('c_pname').value=name;updateCare();};$('presets').appendChild(b);
+    });
+    INSURERS.forEach(ins=>{
+      const b=document.createElement('button');b.type='button';b.className='chip';b.textContent=ins;
+      b.setAttribute('aria-pressed',selectedIns.has(ins));
+      b.onclick=()=>{if(selectedIns.has(ins))selectedIns.delete(ins);else selectedIns.add(ins);syncInsurerChips();updateCare();};
+      insurerButtons.set(ins,b);$('insurers').appendChild(b);
+    });
+
+    function normDate(str){
+      const m=String(str||'').match(/(\d{4})[.\-\/\s년](\d{1,2})[.\-\/\s월](\d{1,2})/);
+      return m?`${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`:'';
+    }
+
+    function parseCareText(raw){
+      const text=String(raw||'').trim();if(!text)return{count:0,fields:[]};const out={};
+      const labeled=keys=>{
+        const re=new RegExp(`(?:${keys.join('|')})\\s*[:：\\-]?\\s*([^,\\n/]+)`,'i');
+        const m=text.match(re);return m?m[1].trim():'';
+      };
+      out.pname=labeled(['환자\\s*이름','환자명','피보험자','환자']).replace(/\s+\d{6}.*$/,'').trim();
+      out.gname=labeled(['보호자\\s*이름','보호자명','청구인','보호자']).replace(/\s+\d{6}.*$/,'').trim();
+      out.hosp=labeled(['병원명','병원','요양병원','의료기관']);
+      const pbirthLabeled=labeled(['환자\\s*생년월일','생년월일','생일']).match(/\d{6,8}/);
+      if(pbirthLabeled)out.pbirth=pbirthLabeled[0].slice(0,6);
+      const grrnMatch=text.match(/\b(\d{6}\s*-?\s*[1-4])\b/);
+      if(grrnMatch){const d=grrnMatch[1].replace(/\D/g,'');out.grrn=`${d.slice(0,6)}-${d.slice(6,7)}`;}
+      const telMatch=text.match(/(01[016789][\s-]?\d{3,4}[\s-]?\d{4})/);
+      if(telMatch){const d=telMatch[1].replace(/\D/g,'');out.gtel=d.length===11?`${d.slice(0,3)}-${d.slice(3,7)}-${d.slice(7)}`:`${d.slice(0,3)}-${d.slice(3,6)}-${d.slice(6)}`;}
+      const rangeMatch=text.match(/(\d{4}[.\-\/년]\s*\d{1,2}[.\-\/월]\s*\d{1,2}\s*일?)\s*(?:~|～|-|부터|에서)\s*(\d{4}[.\-\/년]\s*\d{1,2}[.\-\/월]\s*\d{1,2}\s*일?)/);
+      if(rangeMatch){out.start=normDate(rangeMatch[1]);out.end=normDate(rangeMatch[2]);}
+      else{const dates=[...text.matchAll(/\d{4}[.\-\/년]\s*\d{1,2}[.\-\/월]\s*\d{1,2}/g)].map(m=>normDate(m[0]));if(dates[0])out.start=dates[0];if(dates[1])out.end=dates[1];}
+      const dailyMatch=text.match(/(?:일\s*간병(?:비|금액)?|간병비|일)\s*[:：]?\s*(\d{1,3})\s*만/);
+      if(dailyMatch)out.daily=String(Number(dailyMatch[1]));
+      if(!out.pname){const pm=text.match(/환자\s+([가-힣]{2,4})\s+(\d{6})/);if(pm){out.pname=pm[1];out.pbirth=out.pbirth||pm[2];}}
+      if(!out.gname){const gm=text.match(/보호자\s+([가-힣]{2,4})/);if(gm)out.gname=gm[1];}
+      if(!out.hosp){const hm=text.match(/([가-힣\s]{2,25}(?:병원|의원|요양원|센터))/);if(hm)out.hosp=hm[1].trim();}
+      const foundIns=INSURERS.filter(ins=>text.replace(/\s+/g,'').includes(ins.replace(/\s+/g,'')));
+      if(foundIns.length){selectedIns.clear();foundIns.forEach(ins=>selectedIns.add(ins));syncInsurerChips();}
+      const map=[['pname','c_pname','환자'],['pbirth','c_pbirth','생년월일'],['gname','c_gname','보호자'],['grrn','c_grrn','주민번호'],['gtel','c_gtel','연락처'],['hosp','c_hosp','병원'],['start','c_start','입원일'],['end','c_end','퇴원일'],['daily','c_daily','일간병비']];
+      const applied=[];
+      for(const[k,id,label]of map){if(out[k]){$(id).value=out[k];applied.push(label);}}
+      if(foundIns.length)applied.push(`보험사(${foundIns.join(',')})`);
+      return{count:applied.length,fields:applied};
+    }
+
+    $('parseCareBtn').onclick=()=>{
+      const res=parseCareText($('careRaw').value);updateCare();
+      $('parseInfo').textContent=res.count?`반영됨: ${res.fields.join(' · ')}`:'인식된 항목이 적어요. 라벨(환자/보호자/병원/기간/보험사)을 포함해 보세요.';
+    };
+    $('fillSampleCare').onclick=()=>{$('careRaw').value='환자 노영란 900101, 보호자 김철수 850312-1, 010-1234-5678, 경남 사천 OO병원, 2026.12.01~2026.12.10, 일 12만, KB손보 현대해상';$('parseCareBtn').click();};
+    $('clearCareRaw').onclick=()=>{$('careRaw').value='';$('parseInfo').textContent='';};
+
+    function formatRrnForCopy(val){
+      const v=val.trim();if(!v)return'';if(!$('maskRrn').checked)return v;
+      const m=v.match(/^(\d{6})-?(\d)$/);return m?`${m[1]}-${m[2]}******`:v;
+    }
+    function updateCare(){
+      const s=$('c_start').value,e=$('c_end').value;let daysText='-';
+      if(s&&e){const days=Math.round((new Date(e)-new Date(s))/86400000)+1;const dailyMan=Number($('c_daily').value)||0;if(days>0)daysText=`${days}일 · 참고 예상 ${(days*dailyMan).toLocaleString()}만원`;}
+      $('c_calc').textContent=`예상 입원일수·간병비: ${daysText}`;
+      const period=(s||e)?`${s||''} ~ ${e||''}`:'';const insText=[...selectedIns].join(', ')||'미선택';const rrnDisp=formatRrnForCopy($('c_grrn').value);
+      const lines=[`환자 이름: ${$('c_pname').value}`,`환자 생년월일: ${$('c_pbirth').value}`,`보호자 이름: ${$('c_gname').value}`,`보호자 주민번호(뒤1자리): ${rrnDisp}`,`보호자 전화번호: ${$('c_gtel').value}`,`병원명(지역+병원): ${$('c_hosp').value}`,`입원기간: ${period}`,`일간병금액: ${$('c_daily').value}만`,`청구 보험사: ${insText}`];
+      $('toGuard').value=`안녕하세요. 간병인 청구 접수를 위해 아래 내용을 확인해 주세요.\n\n[간병인 청구]\n`+lines.slice(5).join('\n');
+      $('toStaff').value=`안녕하세요. 간병인 청구 접수 부탁드립니다.\n\n[간병인 청구]\n`+lines.join('\n');
+    }
+    ['c_pname','c_pbirth','c_gname','c_grrn','c_gtel','c_hosp','c_start','c_end','c_daily','maskRrn'].forEach(id=>$(id).addEventListener('input',updateCare));
+    updateCare();
+    $('resetCare').onclick=()=>{
+      ['c_pname','c_pbirth','c_gname','c_grrn','c_gtel','c_hosp','c_start','c_end'].forEach(id=>$(id).value='');
+      $('c_daily').value='10';selectedIns.clear();selectedIns.add('KB손보');syncInsurerChips();$('parseInfo').textContent='';updateCare();
+    };
+    document.querySelectorAll('[data-copy]').forEach(b=>b.onclick=async()=>{
+      const el=$(b.dataset.copy);
+      try{await navigator.clipboard.writeText(el.value);$('cmsg').textContent='복사했습니다.';}
+      catch{el.select();$('cmsg').textContent='자동 복사가 안 됩니다. 직접 복사해 주세요.';}
+    });
+  </script>
+</body>
+</html>
